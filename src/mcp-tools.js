@@ -55,7 +55,8 @@ export const TOOL_HANDLERS = {
       ...(include.includes('ast') ? { ast: song } : {}),
       ...(include.includes('mapping') ? { mapping: imported.mapping ?? [] } : {}),
     })
-    return { content: song ? [text(serializeSong(song)), details] : [details] }
+    // No source to return: an error result, so the first block is never mistaken for chart text.
+    return song ? { content: [text(serializeSong(song)), details] } : { content: [details], isError: true }
   },
 
   async check_song({ source }) {

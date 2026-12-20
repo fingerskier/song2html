@@ -58,6 +58,7 @@ test('the three MCP tools execute through a real stdio client', async () => {
     assert.match(transposed.content[0].text, /^Integration \[Bm]/)
     const unknownResult = await client.callTool({ name: 'import_song', arguments: { source: 'plain prose' } })
     assert.equal(unknownResult.content.length, 1)
+    assert.equal(unknownResult.isError, true)
     const unknown = parseText(await client.callTool({ name: 'import_song', arguments: { source: 'plain prose' } }))
     assert.equal(unknown.song2htmlSource, null)
     assert.equal(unknown.diagnostics[0].code, 'UNKNOWN_FORMAT')
