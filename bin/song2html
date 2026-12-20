@@ -1,3 +1,0 @@
-#!/bin/sh
-# Bare `song2html` command for hosts that put this directory on PATH (Claude Code plugin bin/).
-exec node "$(dirname "$0")/song2html.js" "$@"

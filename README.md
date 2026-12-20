@@ -233,7 +233,7 @@ Install from this repo (trusted local path):
 grok plugin install C:\dev\fingerskier\lib\song2html --trust
 ```
 
-The plugin ships the `song2html` skill and the CLI. Claude Code puts the plugin's `bin/` on the shell `PATH`, so the skill runs the bare `song2html` command; no MCP server is started. Hosts that want the MCP server can register [`mcp-servers.json`](mcp-servers.json), whose args are rooted at `${CLAUDE_PLUGIN_ROOT}`.
+The plugin ships the `song2html` skill, which runs the CLI with `npx -y song2html`; no MCP server is started. Hosts that want the MCP server can register [`mcp-servers.json`](mcp-servers.json), whose args are rooted at `${CLAUDE_PLUGIN_ROOT}`.
 
 ## Hermes plugin
 

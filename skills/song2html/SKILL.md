@@ -9,7 +9,7 @@ song2html is a plain-text chord chart format and a `song2html` command-line tool
 
 ## Getting the CLI
 
-The plugin ships the CLI: `song2html` is on the shell's `PATH` while the plugin is enabled (Node.js 20+). If `command -v song2html` finds nothing, run `node bin/song2html.js` from the plugin's root directory (two levels above this file) instead. Native binaries that need no runtime are attached to https://github.com/fingerskier/song2html/releases.
+Run the CLI with `npx -y song2html` (Node.js 20+) everywhere this skill says `song2html`. If `command -v song2html` already finds an installed copy, use that. Native binaries that need no runtime are attached to https://github.com/fingerskier/song2html/releases.
 
 If the host has no shell but exposes song2html tools, see the table at the end.
 

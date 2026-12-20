@@ -6,7 +6,7 @@ import { constants } from 'node:fs'
 const readJson = (relative) => readFile(new URL(relative, import.meta.url), 'utf8').then(JSON.parse)
 const readText = (relative) => readFile(new URL(relative, import.meta.url), 'utf8')
 
-test('Claude and Grok manifests share the song2html name; Claude Code runs the bundled CLI, not MCP', async () => {
+test('Claude and Grok manifests share the song2html name; Claude Code runs the npx CLI, not MCP', async () => {
   const grok = await readJson('../plugin.json')
   const claude = await readJson('../.claude-plugin/plugin.json')
   const mcp = await readJson('../mcp-servers.json')
@@ -17,8 +17,8 @@ test('Claude and Grok manifests share the song2html name; Claude Code runs the b
   // No MCP server is registered for Claude Code: a root .mcp.json would be auto-discovered.
   assert.equal(claude.mcpServers, undefined)
   await assert.rejects(access(new URL('../.mcp.json', import.meta.url)))
-  // The plugin bin/ directory is on PATH, so the bare command must exist and be executable.
-  await access(new URL('../bin/song2html', import.meta.url), constants.X_OK)
+  // The skill runs the CLI through npx, which picks the bin named after the package.
+  assert.equal((await readJson('../package.json')).bin.song2html, 'bin/song2html.js')
 
   const server = mcp.mcpServers.song2html
   assert.equal(server.command, 'node')
