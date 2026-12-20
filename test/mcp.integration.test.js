@@ -14,9 +14,10 @@ Sections:
   Verse:
     ^one ^four ^five`
 
-const parseText = (result) => JSON.parse(result.content[0].text)
+// Text payloads come first as plain text; the last block is compact JSON metadata.
+const parseText = (result) => JSON.parse(result.content.at(-1).text)
 
-test('the four MCP tools execute through a real stdio client', async () => {
+test('the three MCP tools execute through a real stdio client', async () => {
   const client = new Client({ name: 'song2html-test', version: '1.0.0' })
   const transport = new StdioClientTransport({
     command: process.execPath,
@@ -29,30 +30,34 @@ test('the four MCP tools execute through a real stdio client', async () => {
     await client.connect(transport)
     const { tools } = await client.listTools()
     const definitions = JSON.parse(await readFile('tools.json', 'utf8'))
-    assert.deepEqual(tools.map((tool) => tool.name), ['import_song', 'validate_song', 'preview_song', 'render_html'])
+    assert.deepEqual(tools.map((tool) => tool.name), ['import_song', 'check_song', 'render_html'])
     assert.deepEqual(tools.map((tool) => tool.inputSchema), definitions.map((tool) => tool.inputSchema))
     assert.ok(tools.every((tool) => tool.annotations.readOnlyHint))
 
-    const valid = parseText(await client.callTool({ name: 'validate_song', arguments: { source } }))
+    const checked = await client.callTool({ name: 'check_song', arguments: { source } })
+    assert.match(checked.content[0].text, /\[1\]one \[4\]four \[5\/2\]five/)
+    assert.doesNotMatch(checked.content[1].text, /\n/)
+    const valid = parseText(checked)
     assert.equal(valid.valid, true)
     assert.equal(valid.song.key, 'Am')
     assert.deepEqual(valid.arrangements, ['default'])
     assert.deepEqual(valid.diagnostics, [])
-    const warningOnly = parseText(await client.callTool({ name: 'validate_song', arguments: { source: source.replace(' [Am]', '') } }))
+    const warningOnly = parseText(await client.callTool({ name: 'check_song', arguments: { source: source.replace(' [Am]', '') } }))
     assert.equal(warningOnly.valid, true)
     assert.ok(warningOnly.diagnostics.some((entry) => entry.code === 'MISSING_KEY'))
 
-    const preview = parseText(await client.callTool({ name: 'preview_song', arguments: { source } }))
-    assert.match(preview.text, /\[1\]one \[4\]four \[5\/2\]five/)
 
     const chordPro = `{title: Imported}\n{key: G}\n{start_of_verse: Verse}\n[G]hello [C]world\n{end_of_verse}`
-    const imported = parseText(await client.callTool({ name: 'import_song', arguments: { source: chordPro, include: ['ast', 'mapping'] } }))
+    const importResult = await client.callTool({ name: 'import_song', arguments: { source: chordPro, include: ['ast', 'mapping'] } })
+    const imported = parseText(importResult)
     assert.equal(imported.detectedFormat, 'chordpro')
-    assert.match(imported.song2htmlSource, /verse: G C/)
+    assert.match(importResult.content[0].text, /verse: G C/)
     assert.deepEqual(imported.ast.chordDefinitions[0].progression.map((chord) => chord.root), ['G', 'C'])
     assert.equal(imported.mapping[0].chordCount, 2)
-    const transposed = parseText(await client.callTool({ name: 'import_song', arguments: { source, format: 'song2html', transpose: 2 } }))
-    assert.match(transposed.song2htmlSource, /^Integration \[Bm]/)
+    const transposed = await client.callTool({ name: 'import_song', arguments: { source, format: 'song2html', transpose: 2 } })
+    assert.match(transposed.content[0].text, /^Integration \[Bm]/)
+    const unknownResult = await client.callTool({ name: 'import_song', arguments: { source: 'plain prose' } })
+    assert.equal(unknownResult.content.length, 1)
     const unknown = parseText(await client.callTool({ name: 'import_song', arguments: { source: 'plain prose' } }))
     assert.equal(unknown.song2htmlSource, null)
     assert.equal(unknown.diagnostics[0].code, 'UNKNOWN_FORMAT')

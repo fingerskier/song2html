@@ -15,6 +15,7 @@ const run = ([command, ...prefix], args, input) => {
 }
 
 const SONG = 'Grace [G]\n  verse: 1 4 5/2\n\nSections:\n  Verse:\n    A^mazing ^grace ^now\n'
+const COLUMNS = '[Verse]\nG    C\t D\nAmazing grace\tnow\n'
 const BROKEN = 'Bad [H]\nSections:\n  V:\n    ^x\n'
 
 const CASES = [
@@ -24,6 +25,11 @@ const CASES = [
   [['-t', 'song2html', '--transpose', '+2'], SONG],
   [['-t', 'json'], SONG],
   [['-t', 'song2html'], '{title: X}\n{key: D}\n{sov}\n[D]Hi [G]there\n{eov}\n'],
+  [['-t', 'song2html', '-f', 'chords-over-lyrics', '--align', 'column', '--title', 'T', '--key', 'G'], COLUMNS],
+  [['-t', 'song2html', '-f', 'chords-over-lyrics', '--align', 'column', '--tab-width', '4', '--title', 'T', '--key', 'G'], '[Verse]\nG\tC\nAmazing grace now\n'],
+  [['-t', 'preview', '--strict'], BROKEN],
+  [['--align', 'diagonal'], SONG],
+  [['--tab-width', '0'], SONG],
   [['--check'], BROKEN],
   [['--check', '--diagnostics', 'json', '-q'], BROKEN],
   [['--strict', '-t', 'arrangements'], BROKEN],
@@ -101,4 +107,20 @@ test('CLIs accept +N, refuse colliding --out-dir targets, and stop quietly on a 
   } finally {
     await rm(dir, { recursive: true, force: true })
   }
+})
+
+test('node CLI keeps source columns with --align column and expands tabs with --tab-width', () => {
+  const args = ['-t', 'song2html', '-f', 'chords-over-lyrics', '--title', 'T', '--key', 'G']
+  const word = run(NODE_CLI, args, COLUMNS).stdout
+  const column = run(NODE_CLI, [...args, '--align', 'column'], COLUMNS).stdout
+  assert.match(word, / \^grace/)
+  assert.match(column, / g\^race/)
+  const tabbed = '[Verse]\nG\tC\nAmazing grace now\n'
+  assert.match(run(NODE_CLI, [...args, '--align', 'column'], tabbed).stdout, /\^Amazing \^grace/)
+  assert.match(run(NODE_CLI, [...args, '--align', 'column', '--tab-width', '4'], tabbed).stdout, /\^Amaz\^ing grace/)
+  assert.equal(run(NODE_CLI, ['--align', 'diagonal'], SONG).status, 2)
+  assert.equal(run(NODE_CLI, ['--tab-width', '17'], SONG).status, 2)
+  const strict = run(NODE_CLI, ['-t', 'preview', '--strict'], BROKEN)
+  assert.equal(strict.status, 1)
+  assert.match(strict.stdout, /## V/)
 })

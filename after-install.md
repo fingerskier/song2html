@@ -22,11 +22,11 @@ restart a gateway from inside its own agent session.
 In a session:
 
 - `/convert-chord-chart` follows the conversion skill
-- Load skills with `skill_view` using `song2html` or `convert-chord-chart`
-- Tools: `import_song`, `validate_song`, `preview_song`, `render_html`
+- Load the skill with `skill_view` using `song2html`
+- Tools: `import_song`, `check_song`, `render_html`
   (text in, text out; they never touch files)
 
-Call `import_song` then `preview_song` before rewriting a chart by hand.
+Call `import_song` then `check_song` before rewriting a chart by hand.
 
 The Claude Code / Grok plugin at the repository root is unchanged. Hermes uses
 `plugin.yaml` plus `__init__.py`.

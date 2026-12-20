@@ -1,7 +1,7 @@
 [
   {
     "name": "import_song",
-    "description": "Convert a chord chart to canonical song2html source. Auto-detects ChordPro, inline [G]brackets, OpenSong XML, chords-over-lyrics, or song2html, keeps every chord in order, and reports diagnostics instead of guessing. Pass format when detection is ambiguous. Optionally transposes the result.",
+    "description": "Convert a chord chart to canonical song2html source. Auto-detects ChordPro, inline [G]brackets, OpenSong XML, chords-over-lyrics, or song2html, keeps every chord in order, and reports diagnostics instead of guessing. Returns the source as plain text, then a JSON block with the detected format and diagnostics. Pass format when detection is ambiguous. Optionally transposes the result.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -12,25 +12,14 @@
         "key": { "type": "string", "description": "Key override for formats without metadata, e.g. G, F#m, Bb" },
         "align": { "type": "string", "enum": ["word", "column"], "default": "word", "description": "Chords-over-lyrics/OpenSong caret alignment: snap to words, or keep source columns" },
         "tabWidth": { "type": "integer", "minimum": 1, "maximum": 16, "description": "Tab stop width for chords-over-lyrics (default 8)" },
-        "include": { "type": "array", "items": { "type": "string", "enum": ["ast", "mapping", "candidates"] }, "description": "Extra result fields: Song AST, source-line mapping, format candidates" }
+        "include": { "type": "array", "items": { "type": "string", "enum": ["ast", "mapping", "candidates"]}, "description": "Extra result fields: Song AST, source-line mapping, format candidates" }
       },
       "required": ["source"]
     }
   },
   {
-    "name": "validate_song",
-    "description": "Check song2html source and return diagnostics (errors must be fixed; warnings are advisory), song metadata, and arrangement names.",
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "source": { "type": "string", "description": "song2html source text" }
-      },
-      "required": ["source"]
-    }
-  },
-  {
-    "name": "preview_song",
-    "description": "Render song2html source as compact plain text with inline [Chord] markers, to verify caret placement without generating HTML.",
+    "name": "check_song",
+    "description": "Check song2html source in one call: returns a plain-text preview with inline [Chord] markers (to verify caret placement), then a JSON block with valid, song metadata, arrangement names, and diagnostics (errors must be fixed; warnings are advisory).",
     "inputSchema": {
       "type": "object",
       "properties": {

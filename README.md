@@ -22,7 +22,7 @@ Without the binary, `npx song2html` runs the same CLI on Node.js 20+.
 
 ### With AI agents
 
-An agent with a shell needs only the CLI and the [`song2html` skill](skills/song2html/SKILL.md): it writes the text format directly, then loops on `song2html --check --diagnostics json` and `song2html -t preview` before rendering. The MCP server and plugins below are for hosts without a shell. The binary runs the same JavaScript modules that ship in the npm package, embedded in QuickJS, so the CLI and the library always parse identically.
+An agent with a shell needs only the CLI and the [`song2html` skill](skills/song2html/SKILL.md): it writes the text format directly, then loops on `song2html -t preview --strict` before rendering. The MCP server and plugins below are for hosts without a shell. The binary runs the same JavaScript modules that ship in the npm package, embedded in QuickJS, so the CLI and the library always parse identically.
 
 ## Library
 
@@ -233,7 +233,7 @@ Install from this repo (trusted local path):
 grok plugin install C:\dev\fingerskier\lib\song2html --trust
 ```
 
-The plugin ships skills, a `/convert-chord-chart` command, and an MCP server. MCP args are rooted at `${CLAUDE_PLUGIN_ROOT}` so the server starts from the plugin install, not the current workspace.
+The plugin ships the `song2html` skill and the CLI. Claude Code puts the plugin's `bin/` on the shell `PATH`, so the skill runs the bare `song2html` command; no MCP server is started. Hosts that want the MCP server can register [`mcp-servers.json`](mcp-servers.json), whose args are rooted at `${CLAUDE_PLUGIN_ROOT}`.
 
 ## Hermes plugin
 
@@ -246,20 +246,19 @@ npm install --omit=dev
 hermes plugins enable song2html
 ```
 
-Restart the gateway from an external shell. The plugin registers the same tools as the MCP server, the `song2html` and `convert-chord-chart` skills, and `/convert-chord-chart`. Node.js >= 20 is required.
+Restart the gateway from an external shell. The plugin registers the same tools as the MCP server, the `song2html` skill, and `/convert-chord-chart`. Node.js >= 20 is required.
 
 ## MCP tools
 
-The MCP server is for hosts without a shell; agents that can run commands should use the CLI. Run it with `npm run start:mcp`. It exposes four read-only tools, defined once in [`tools.json`](tools.json) and shared by the MCP server, the Hermes plugin, and `song2html-tool`:
+The MCP server is for hosts without a shell; agents that can run commands should use the CLI. Run it with `npm run start:mcp`. It exposes three read-only tools, defined once in [`tools.json`](tools.json) and shared by the MCP server, the Hermes plugin, and `song2html-tool`:
 
 | Tool | Purpose |
 |------|---------|
 | `import_song` | Convert ChordPro, inline brackets, OpenSong, chords-over-lyrics, or song2html (auto-detected) to canonical song2html source; optional `transpose` |
-| `validate_song` | Diagnostics, metadata, and arrangement names |
-| `preview_song` | `[Chord]lyric` text for checking caret placement |
+| `check_song` | `[Chord]lyric` preview text for checking caret placement, then diagnostics, metadata, and arrangement names |
 | `render_html` | Standalone page or fragment, with `theme`, `arrangement`, and `capo` |
 
-The tools take and return text; they never read or write files. Arguments are validated against `tools.json` in every host.
+The tools take and return text; they never read or write files. Text results (preview, converted source, HTML) come back as plain text, followed by one compact JSON block of metadata and diagnostics. Arguments are validated against `tools.json` in every host.
 
 The library now exposes a canonical **Song AST** for structured keys, chords, lyric/chord events, stable section identities, arrangements, source locations, and diagnostics. Parsing, validation, creation, transposition, rendering normalization, and MCP operations share this model. Deterministic importers support ChordPro, inline bracket notation, OpenSong XML, chords-over-lyrics text, and song2html itself. See [AST.md](AST.md) for the schema, API, round-trip guarantees, importer behavior, and examples.
 

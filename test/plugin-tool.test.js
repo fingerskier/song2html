@@ -34,16 +34,19 @@ function runTool(name, args) {
   })
 }
 
-test('song2html-tool validate_song and import_song match MCP payloads', async () => {
-  const validated = await runTool('validate_song', { source })
+test('song2html-tool check_song and import_song match MCP payloads', async () => {
+  const validated = await runTool('check_song', { source })
   assert.equal(validated.code, 0, validated.stderr)
-  const body = JSON.parse(validated.stdout)
+  assert.match(validated.stdout, /\[G\]hello \[C\]world/)
+  const body = JSON.parse(validated.stderr)
+  assert.equal(body.valid, true)
   assert.equal(body.song.key, 'G')
   assert.deepEqual(body.diagnostics, [])
 
   const imported = await runTool('import_song', { source: '{title: Hi}\n{key: G}\n[G]hello' })
   assert.equal(imported.code, 0, imported.stderr)
-  assert.equal(JSON.parse(imported.stdout).detectedFormat, 'chordpro')
+  assert.match(imported.stdout, /^Hi \[G\]/)
+  assert.equal(JSON.parse(imported.stderr).detectedFormat, 'chordpro')
 })
 
 test('song2html-tool rejects unknown tools and invalid arguments', async () => {

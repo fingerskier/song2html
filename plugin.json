@@ -1,6 +1,6 @@
 {
   "name": "song2html",
-  "version": "2026.9.14",
+  "version": "2026.12.20",
   "description": "Parse, validate, import, convert, transpose, and render song chord charts through a canonical Song AST.",
   "author": {
     "name": "Fingerskier"

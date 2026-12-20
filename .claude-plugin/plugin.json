@@ -1,7 +1,7 @@
 {
   "name": "song2html",
-  "version": "2026.9.14",
-  "description": "Parse, validate, import, convert, transpose, and render song chord charts through a canonical Song AST.",
+  "version": "2026.12.20",
+  "description": "Write, check, import, transpose, and render song chord charts with the bundled song2html CLI.",
   "author": {
     "name": "Fingerskier"
   },
@@ -20,6 +20,5 @@
     "grok-build",
     "hermes",
     "mcp"
-  ],
-  "mcpServers": "./.mcp.json"
+  ]
 }
