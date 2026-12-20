@@ -6,17 +6,19 @@ import { constants } from 'node:fs'
 const readJson = (relative) => readFile(new URL(relative, import.meta.url), 'utf8').then(JSON.parse)
 const readText = (relative) => readFile(new URL(relative, import.meta.url), 'utf8')
 
-test('Claude and Grok manifests share the song2html name and plugin-rooted MCP', async () => {
+test('Claude and Grok manifests share the song2html name; Claude Code runs the npx CLI, not MCP', async () => {
   const grok = await readJson('../plugin.json')
   const claude = await readJson('../.claude-plugin/plugin.json')
-  const mcp = await readJson('../.mcp.json')
-  const legacy = await readJson('../mcp-servers.json')
+  const mcp = await readJson('../mcp-servers.json')
 
   assert.equal(grok.name, 'song2html')
   assert.equal(claude.name, 'song2html')
   assert.equal(grok.version, claude.version)
-  assert.equal(claude.mcpServers, './.mcp.json')
-  assert.deepEqual(mcp, legacy)
+  // No MCP server is registered for Claude Code: a root .mcp.json would be auto-discovered.
+  assert.equal(claude.mcpServers, undefined)
+  await assert.rejects(access(new URL('../.mcp.json', import.meta.url)))
+  // The skill runs the CLI through npx, which picks the bin named after the package.
+  assert.equal((await readJson('../package.json')).bin.song2html, 'bin/song2html.js')
 
   const server = mcp.mcpServers.song2html
   assert.equal(server.command, 'node')
@@ -48,5 +50,5 @@ test('Hermes native plugin matches package version and ships register entry', as
 
   await access(new URL('../bin/song2html-tool.js', import.meta.url), constants.R_OK)
   await access(new URL('../skills/song2html/SKILL.md', import.meta.url), constants.R_OK)
-  await access(new URL('../skills/convert-chord-chart/SKILL.md', import.meta.url), constants.R_OK)
+  await assert.rejects(access(new URL('../commands', import.meta.url)))
 })

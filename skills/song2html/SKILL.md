@@ -9,9 +9,9 @@ song2html is a plain-text chord chart format and a `song2html` command-line tool
 
 ## Getting the CLI
 
-Run `command -v song2html`. If nothing is found, use `npx -y song2html` (Node.js 20+) everywhere this skill says `song2html`. Native binaries that need no runtime are attached to https://github.com/fingerskier/song2html/releases.
+Run the CLI with `npx -y song2html` (Node.js 20+) everywhere this skill says `song2html`. If `command -v song2html` already finds an installed copy, use that. Native binaries that need no runtime are attached to https://github.com/fingerskier/song2html/releases.
 
-If the host exposes song2html MCP tools instead of a shell, see the table at the end.
+If the host has no shell but exposes song2html tools, see the table at the end.
 
 ## Format
 
@@ -84,11 +84,12 @@ Nashville qualities:
 ## Workflow
 
 1. **Write or edit** the `.s2h` text.
-2. **Check:** `song2html --check --diagnostics json song.s2h`
-   - Fix every `error`; read the warnings.
+2. **Check and preview in one command:** `song2html -t preview --strict song.s2h`
+   - Standard output is the preview: `A[G]mazing [C]grace` per section, with chords as written. Compare it against the source chart.
+   - Standard error is the diagnostics. Fix every `error`; read the warnings.
    - Exit codes: 0 means no errors, 1 means errors, 2 means bad arguments or a missing file.
-3. **Preview caret placement:** `song2html -t preview song.s2h` prints `A[G]mazing [C]grace` per section, with chords as written. Compare it against the source chart.
-4. **Render** when asked:
+   - `--check` prints only the diagnostics; `--diagnostics json` makes them machine-readable.
+3. **Render** when asked:
    - Page: `song2html song.s2h -o song.html` (`--theme print|stage|compact|large-type|dark`, `-a "Arrangement"`, `--capo N`).
    - Fragment: `-t fragment`.
    - Library folder: `song2html songs/*.s2h -d site/`.
@@ -119,10 +120,11 @@ song2html chart.txt -f chords-over-lyrics -t song2html --key G --title "Song" > 
 
 - **Supported formats:** ChordPro (`{title}`, `{start_of_verse}`, `[G]lyrics`, `{chorus}`), inline brackets, OpenSong XML, chords-over-lyrics (Ultimate Guitar style), and song2html.
 - **Ambiguous format:** if detection fails with `AMBIGUOUS_FORMAT` or `UNKNOWN_FORMAT`, pass `-f`.
+- **Alignment:** chords snap to word starts by default; `--align column` keeps the source columns, and `--tab-width N` sets the tab stop for tabbed charts (default 8).
 - **Imported chord order:** every observed chord is kept in order.
   - Identical progressions share a definition.
   - A section with a different progression gets `verse2` plus a `<chords verse2>` line.
-- **Read these diagnostics, then run `-t preview`:**
+- **Read these diagnostics, then run `-t preview --strict`:**
   - `SNAP_TO_FOLLOWING_WORD` / `SNAP_TO_WORD_START`: a chord was moved onto a word.
   - `CHORD_BEYOND_LYRIC`: a chord was attached at the end of the line.
   - `INSTRUMENTAL_CHORD_LINE`: a chord-only line became `^ ^ ^`.
@@ -132,8 +134,17 @@ To convert by hand (unsupported input, or a chart pasted as prose):
 1. Write the title and key.
 2. Add metadata.
 3. Give each section type one definition listing its chords in order of appearance.
-4. Add a `^` before each syllable where a chord lands.
-5. Run `--check` and `-t preview`.
+4. Add a `^` before each syllable where a chord lands. The `^` replaces the chord name.
+5. Run `-t preview --strict`.
+
+Placement cases:
+- **Chord between two words:** attach the caret to the word that follows.
+- **Two chords on one word:** split the word at the syllable (`^Ama^zing`).
+- **Chord on a beat with no lyric:** `^ ` (caret, then a space).
+- **Chord-only section** (intro, turnaround): a line of `^ ^ ^ ^`.
+- **Line with no chords:** write it without carets.
+- **Nashville number chart:** keep the numbers; they resolve in the key.
+- **Verses with different progressions:** add a second definition (`verse2: …`) and put `<chords verse2>` first in that section.
 
 ## Transpose and capo
 
@@ -144,16 +155,15 @@ song2html song.s2h --capo 3 -o capo3.html                          # Bb song, G 
 
 Transposition picks the conventional spelling for the new key (G +3 → Bb) and moves bass, treble, and melody notes. Nashville numbers follow the key automatically.
 
-## MCP equivalents
+## Tool equivalents
 
-If the host exposes song2html MCP tools instead of a shell:
+If the host has no shell but exposes song2html tools:
 
-| CLI | MCP tool |
-|-----|----------|
-| `--check` | `validate_song` |
-| `-t preview` | `preview_song` |
-| `-t song2html` (convert another format) | `import_song` |
+| CLI | Tool |
+|-----|------|
+| `-t preview --strict` | `check_song` |
+| `-t song2html` (convert another format) | `import_song` (`align`, `tabWidth`) |
 | `--transpose N -t song2html` | `import_song` with `transpose: N` |
 | `-o page.html`, `-t fragment` | `render_html` (`fragment: true`) |
 
-The MCP tools take and return text; write files with the host's own tools.
+The tools take and return text; write files with the host's own tools.

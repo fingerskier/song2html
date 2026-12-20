@@ -36,6 +36,11 @@ try {
   const result = await runTool(name, args)
   const [first, ...rest] = result?.content ?? []
   const line = (text) => (text.endsWith('\n') ? text : `${text}\n`)
+  if (result?.isError) {
+    // Keep stdout empty so `> song.s2h` never captures a failure report.
+    for (const block of result.content) process.stderr.write(line(block.text ?? JSON.stringify(block)))
+    process.exit(1)
+  }
   process.stdout.write(line(first?.text ?? JSON.stringify(result)))
   // Further blocks carry diagnostics (render_html errors); keep stdout to the primary payload.
   for (const block of rest) process.stderr.write(line(block.text ?? JSON.stringify(block)))

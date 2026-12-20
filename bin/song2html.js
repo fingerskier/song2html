@@ -4,7 +4,7 @@
 import { parseArgs } from 'node:util'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { basename, extname, join } from 'node:path'
-import { convert, INPUT_FORMATS, OUTPUT_FORMATS } from '../src/cli.js'
+import { convert, ALIGNMENTS, INPUT_FORMATS, OUTPUT_FORMATS } from '../src/cli.js'
 import { THEMES } from '../src/render.js'
 
 const USAGE = `Usage: song2html [OPTIONS] [INPUTS]...
@@ -24,6 +24,8 @@ Options:
       --transpose <STEPS>    Transpose the song by half steps (-11 to 11)
       --title <TITLE>        Title override for imported formats without metadata
       --key <KEY>            Key override for imported formats without metadata
+      --align <MODE>         Chords-over-lyrics/OpenSong carets: snap to words or keep columns [default: word] [${ALIGNMENTS.join(', ')}]
+      --tab-width <N>        Tab stop width for chords-over-lyrics (1-16) [default: 8]
       --check                Validate only: print diagnostics, write nothing, exit 1 on errors
       --strict               Exit 1 when any error diagnostics are reported
       --diagnostics <FORMAT> Diagnostics on stderr as text or json [default: text]
@@ -51,6 +53,7 @@ function parse(argv) {
       from: { type: 'string', short: 'f', default: 'auto' }, to: { type: 'string', short: 't', default: 'page' },
       arrangement: { type: 'string', short: 'a' }, theme: { type: 'string' }, lang: { type: 'string' },
       capo: { type: 'string' }, transpose: { type: 'string' }, title: { type: 'string' }, key: { type: 'string' },
+      align: { type: 'string' }, 'tab-width': { type: 'string' },
       check: { type: 'boolean' }, strict: { type: 'boolean' }, diagnostics: { type: 'string', default: 'text' },
       quiet: { type: 'boolean', short: 'q' }, help: { type: 'boolean', short: 'h' }, version: { type: 'boolean', short: 'V' },
     },
@@ -70,6 +73,7 @@ function parse(argv) {
     ...values, inputs: positionals,
     from: oneOf('from', INPUT_FORMATS), to: oneOf('to', OUTPUT_FORMATS), theme: oneOf('theme', THEMES),
     diagnostics: oneOf('diagnostics', ['text', 'json']), capo: integer('capo', 0, 11), transpose: integer('transpose', -11, 11),
+    align: oneOf('align', ALIGNMENTS), tabWidth: integer('tab-width', 1, 16),
   }
 }
 
@@ -119,6 +123,7 @@ async function run(argv) {
       source, from: options.from, to: options.to, arrangement: options.arrangement, theme: options.theme,
       language: options.lang, capo: options.capo, transpose: options.transpose,
       sourceName: input && input !== '-' ? basename(input) : undefined, title: options.title, key: options.key,
+      align: options.align, tabWidth: options.tabWidth,
     })
     report(label, result.diagnostics, options)
     const hasErrors = result.diagnostics.some((entry) => entry.severity === 'error')

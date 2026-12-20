@@ -10,7 +10,7 @@ const server = new Server(
   { name: 'song2html', version: packageMetadata.version },
   {
     capabilities: { tools: {} },
-    instructions: 'Chord charts in the song2html text format. Write the text directly (see the song2html skill), then call validate_song and preview_song; use import_song for other formats and render_html for HTML.',
+    instructions: 'Chord charts in the song2html text format. For hosts without a shell; with one, use the song2html CLI instead. Write the text directly (see the song2html skill), then call check_song; use import_song for other formats and render_html for HTML.',
   },
 )
 

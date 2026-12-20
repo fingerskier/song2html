@@ -21,11 +21,6 @@ SKILLS = (
         "skills/song2html/SKILL.md",
         "Write, validate, import, transpose, and render song chord charts.",
     ),
-    (
-        "convert-chord-chart",
-        "skills/convert-chord-chart/SKILL.md",
-        "Convert chords-over-lyrics, ChordPro, or bracket charts into song2html.",
-    ),
 )
 
 # Tool names, descriptions, and JSON schemas shared with the MCP server.
@@ -102,9 +97,9 @@ def _register_skill(ctx, name: str, relative: str, description: str) -> None:
 def _convert_chord_chart(raw_args: str) -> str:
     extra = (raw_args or "").strip()
     lines = [
-        "Follow the convert-chord-chart skill.",
-        "Call import_song, then preview_song, before rewriting a chart by hand.",
-        "Call validate_song until it reports no errors.",
+        "Follow the song2html skill (Converting other charts).",
+        "Call import_song before rewriting a chart by hand.",
+        "Call check_song until it reports no errors and the preview matches the chart.",
     ]
     if extra:
         lines.extend(["", "User input:", extra])

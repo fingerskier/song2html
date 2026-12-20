@@ -62,6 +62,14 @@ enum DiagnosticFormat {
 }
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq, ValueEnum)]
+enum Align {
+    /// Snap each chord to the start of a word
+    Word,
+    /// Keep the source column of each chord
+    Column,
+}
+
+#[derive(Copy, Clone, Debug, PartialEq, Eq, ValueEnum)]
 enum Theme {
     Print,
     Stage,
@@ -121,6 +129,14 @@ struct Cli {
     #[arg(long)]
     key: Option<String>,
 
+    /// Chords-over-lyrics/OpenSong carets: snap to words or keep columns [default: word]
+    #[arg(long, value_enum, value_name = "MODE")]
+    align: Option<Align>,
+
+    /// Tab stop width for chords-over-lyrics (1-16) [default: 8]
+    #[arg(long, value_name = "N", value_parser = clap::value_parser!(u8).range(1..=16))]
+    tab_width: Option<u8>,
+
     /// Validate only: print diagnostics, write nothing, exit 1 on errors
     #[arg(long)]
     check: bool,
@@ -160,6 +176,10 @@ struct Request<'a> {
     title: Option<&'a str>,
     #[serde(skip_serializing_if = "Option::is_none")]
     key: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    align: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    tab_width: Option<u8>,
 }
 
 #[derive(Deserialize, Debug)]
@@ -281,6 +301,7 @@ fn run(cli: Cli) -> Result<bool, String> {
     let engine = Engine::new()?;
     let (from, to) = (kebab(cli.from), kebab(cli.to));
     let theme = cli.theme.map(kebab);
+    let align = cli.align.map(kebab);
     let mut clean = true;
 
     for input in &inputs {
@@ -299,6 +320,8 @@ fn run(cli: Cli) -> Result<bool, String> {
             source_name,
             title: cli.title.as_deref(),
             key: cli.key.as_deref(),
+            align: align.as_deref(),
+            tab_width: cli.tab_width,
         })?;
         if !response.ok {
             return Err(format!("{label}: {}", response.error.unwrap_or_else(|| "conversion failed".into())));
@@ -346,7 +369,7 @@ mod tests {
     const SONG: &str = "Amazing Grace [G]\n  verse: 1 4 1 5\n\nSections:\n  Verse 1:\n    A^mazing ^grace how ^sweet the ^sound\n";
 
     fn request<'a>(source: &'a str, to: &'a str) -> Request<'a> {
-        Request { source, from: "auto", to, arrangement: None, theme: None, language: None, capo: None, transpose: None, source_name: None, title: None, key: None }
+        Request { source, from: "auto", to, arrangement: None, theme: None, language: None, capo: None, transpose: None, source_name: None, title: None, key: None, align: None, tab_width: None }
     }
 
     #[test]

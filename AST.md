@@ -178,7 +178,7 @@ Auto-detection refuses to choose when the top candidates are too close. Pass an 
 
 ## MCP
 
-`import_song` returns `detectedFormat`, `confidence`, canonical `song2htmlSource`, and diagnostics; `include: ['ast', 'mapping', 'candidates']` adds the Song AST, the source-line mapping, and ranked format candidates (always present when no format could be chosen). `validate_song`, `preview_song`, and `render_html` share the same parser. See [`tools.json`](tools.json).
+`import_song` returns the canonical song2html source as plain text, then a JSON block with `detectedFormat`, `confidence`, and diagnostics; `include: ['ast', 'mapping', 'candidates']` adds the Song AST, the source-line mapping, and ranked format candidates (always present when no format could be chosen). `check_song` and `render_html` share the same parser. See [`tools.json`](tools.json).
 
 Identical progressions share one chord definition; sections of the same kind with different progressions get numbered definitions (`verse`, `verse2`). Literal `^` in imported lyrics becomes `ˆ` so it cannot be mistaken for a chord marker.
 

@@ -10,7 +10,9 @@ import { previewPlain, wrapPage } from './render.js'
 export const TOOLS = JSON.parse(readFileSync(new URL('../tools.json', import.meta.url), 'utf8'))
 export const TOOL_NAMES = TOOLS.map((tool) => tool.name)
 
-const jsonResult = (payload) => ({ content: [{ type: 'text', text: JSON.stringify(payload, null, 2) }] })
+// Text payloads go first as plain text; metadata follows as one compact JSON block.
+const text = (value) => ({ type: 'text', text: value })
+const json = (payload) => text(JSON.stringify(payload))
 const songSummary = (song) => ({
   title: song.metadata.title, key: formatKey(song.metadata.key) || null, authors: song.metadata.authors,
   tempo: song.metadata.tempo, time: song.metadata.timeSignature, capo: song.metadata.capo,
@@ -44,38 +46,40 @@ export const TOOL_HANDLERS = {
     const imported = importSong(source, { format, title, key, align, tabWidth })
     let { song } = imported
     if (song && transpose) song = transposeSongAst(song, transpose)
-    return jsonResult({
+    const details = json({
       detectedFormat: imported.detectedFormat,
       confidence: imported.confidence,
-      song2htmlSource: song ? serializeSong(song) : null,
+      ...(song ? {} : { song2htmlSource: null }),
       diagnostics: imported.diagnostics,
       ...(!song || include.includes('candidates') ? { candidates: imported.candidates } : {}),
       ...(include.includes('ast') ? { ast: song } : {}),
       ...(include.includes('mapping') ? { mapping: imported.mapping ?? [] } : {}),
     })
+    // No source to return: an error result, so the first block is never mistaken for chart text.
+    return song ? { content: [text(serializeSong(song)), details] } : { content: [details], isError: true }
   },
 
-  async validate_song({ source }) {
+  async check_song({ source }) {
     const { song, diagnostics } = parseSong(source)
-    return jsonResult({
-      valid: !diagnostics.some((entry) => entry.severity === 'error'),
-      song: songSummary(song),
-      arrangements: song.arrangements.map((entry) => entry.name),
-      diagnostics,
-    })
-  },
-
-  async preview_song({ source }) {
-    const preview = previewPlain(source)
-    return jsonResult({ text: preview.text, song: songSummary(preview.song), diagnostics: preview.diagnostics })
+    return {
+      content: [
+        text(previewPlain(song).text),
+        json({
+          valid: !diagnostics.some((entry) => entry.severity === 'error'),
+          song: songSummary(song),
+          arrangements: song.arrangements.map((entry) => entry.name),
+          diagnostics,
+        }),
+      ],
+    }
   },
 
   async render_html({ source, arrangement, theme, language, capo, fragment }) {
     const parsed = parseSong(source)
     const rendered = renderSongHtml(parsed.song, { arrangement: arrangement || '', capo })
     const errors = [...parsed.diagnostics, ...rendered.diagnostics].filter((entry) => entry.severity === 'error')
-    const text = fragment ? rendered.html : wrapPage(rendered, { theme, language })
-    return { content: [{ type: 'text', text }, ...(errors.length ? [{ type: 'text', text: JSON.stringify({ errors }, null, 2) }] : [])] }
+    const html = fragment ? rendered.html : wrapPage(rendered, { theme, language })
+    return { content: [text(html), ...(errors.length ? [json({ errors })] : [])] }
   },
 }
 

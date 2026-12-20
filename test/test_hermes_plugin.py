@@ -44,7 +44,7 @@ class HermesPluginTests(unittest.TestCase):
     def test_register_wires_skills_command_and_shared_tool_definitions(self):
         ctx = FakeCtx()
         self.plugin.register(ctx)
-        self.assertEqual([name for name, *_ in ctx.skills], ["song2html", "convert-chord-chart"])
+        self.assertEqual([name for name, *_ in ctx.skills], ["song2html"])
         self.assertTrue(all(path.is_file() for _, path, _ in ctx.skills))
         self.assertEqual(ctx.commands[0][0], "convert-chord-chart")
         definitions = json.loads((REPO / "tools.json").read_text(encoding="utf-8"))
@@ -53,12 +53,14 @@ class HermesPluginTests(unittest.TestCase):
         self.assertTrue(all(toolset == "song2html" for _, toolset, *_ in ctx.tools))
         self.assertIn("import_song", ctx.commands[0][1]("Amazing Grace"))
 
-    def test_invoke_validate_song(self):
+    def test_invoke_check_song(self):
         payload = self.plugin.invoke_tool(
-            "validate_song",
+            "check_song",
             {"source": "Invoke [C]\n  verse: C G\n\nSections:\n  Verse:\n    ^hi ^there"},
         )
-        body = json.loads(payload)
+        preview, _, details = payload.rpartition("\n\n")
+        self.assertIn("[C]hi [G]there", preview)
+        body = json.loads(details)
         self.assertTrue(body["valid"])
         self.assertEqual(body["song"]["key"], "C")
         self.assertEqual(body["diagnostics"], [])

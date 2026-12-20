@@ -1,5 +1,5 @@
 name: song2html
-version: 2026.9.14
+version: 2026.12.20
 description: >-
   Parse, validate, import, convert, transpose, and render song chord
   charts through the canonical Song AST.
@@ -16,11 +16,9 @@ tags:
   - mcp
 provides_tools:
   - import_song
-  - validate_song
-  - preview_song
+  - check_song
   - render_html
 provides_commands:
   - convert-chord-chart
 provides_skills:
   - song2html
-  - convert-chord-chart
